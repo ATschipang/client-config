@@ -21,9 +21,38 @@ var options = {
   routing: {
       controllers: path.join(__dirname, './controllers')
   },
+  // OAS Tools routes only the configuration endpoints. The Swagger UI shows the full specification.
+  oasFile: path.join(__dirname, 'api/config-routing.yaml'),
+  middleware: {
+    swagger: {
+      ui: {
+        swaggerOptions: {
+          spec: jsyaml.load(fs.readFileSync(path.join(__dirname, 'api/oas-file.yaml'), 'utf8'))
+        }
+      }
+    }
+  },
 };
 
 var app = express();
+// Optional topic view routes run before the upload parser and global CORS.
+const topicViews =
+  process.env.TOPIC_VIEWS_ENABLED === 'true' ?
+    require('./topic-views/composition.js').createComposition(process.env) :
+    null;
+if (topicViews) {
+  app.use((req, res, next) => {
+    topicViews
+      .then((service) => service.handler(req, res))
+      .then((handled) => {
+        if (!handled) {
+          next();
+        }
+      })
+      .catch(next);
+  });
+}
+
 app.use(fileUpload());
 
 const corsOptions = {
@@ -51,9 +80,23 @@ if (JSON.parse(process.env.KEYCLOAK_ENABLED)) {
   app.use('/config/client-filter-config', checkProtectionClientConfig);
 }
 
-oasTools.initialize(app).then(() => {
-  http.createServer(app).listen(serverPort, () => function () {
-    console.log('Your server is listening on port %d (http://localhost:%d)', serverPort, serverPort);
-    console.log('Swagger-ui is available on http://localhost:%d/docs', serverPort);
+function start(service) {
+  oasTools.initialize(app, options).then(() => {
+    const server = http.createServer(app);
+    if (service) {
+      require('./topic-views/shutdown.js').installShutdown({ server, service, process, logger: console });
+    }
+    server.listen(serverPort, () => function () {
+      console.log('Your server is listening on port %d (http://localhost:%d)', serverPort, serverPort);
+      console.log('Swagger-ui is available on http://localhost:%d/docs', serverPort);
+    });
   });
-});
+}
+if (topicViews) {
+  topicViews.then(start).catch(() => {
+    console.error('Topic views startup failed');
+    process.exitCode = 1;
+  });
+} else {
+  start();
+}
