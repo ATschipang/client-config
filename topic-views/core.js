@@ -199,6 +199,13 @@ function createTopicViewCore({ store, globalAdminRole, media, now = () => new Da
     async getPublished(principal, id) {
       return readerEnvelope(await find(readerPrincipal(principal), id, 'viewer', true));
     },
+    // Resolve ownership only after the existing object/publication permission check.
+    // The public reader envelope deliberately contains no organization or ACL.
+    async designOrganization(principal, id, published = false) {
+      const p = published ? readerPrincipal(principal) : policy.principal(principal);
+      const item = await find(p, id, 'viewer', published);
+      return item.permissions[0].orgId;
+    },
     async publication(principal, id, args) {
       return withMediaLock(id, async () => {
         const item = await find(policy.principal(principal), id, 'editor');

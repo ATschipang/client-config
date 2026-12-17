@@ -148,9 +148,9 @@ The `master` branch contains latest stable releases. The `develop` branch is the
 
 Set `TOPIC_VIEWS_ENABLED=true` to enable the service extension. With it disabled, the service behaves as
 before.
-The controller for `/api/topic-views` runs before the multipart parser and global CORS handler. This
-lets it authenticate requests before reading bounded JSON or raw image bytes and apply its own origin
-checks. OAS Tools dispatches the configuration routes only. See [the
+The controllers for `/api/topic-views` and `/api/organization-designs` run before the multipart parser
+and global CORS handler. This lets them authenticate requests before reading bounded JSON or raw image
+bytes and apply their own origin checks. OAS Tools dispatches the configuration routes only. See [the
 full API specification](api/oas-file.yaml).
 Use a Node.js release with global Web Crypto support.
 Set `TOPIC_VIEWS_DATA_DIR` to an absolute, persistent data directory, `TOPIC_VIEWS_JWT_ISSUER` to the
@@ -248,6 +248,10 @@ missing, unpublished or inaccessible all return 404.
   denotes an image. The existing direct form `content.media={kind:"central", mediaId, contentType,
   caption, altText}` is still supported. A stored media ID alone is insufficient. There is no public
   media index or upload endpoint.
+
+`GET /api/topic-views/published/:id/design` also applies the publication's read permissions. See the
+[organization design HTTP contract](docs/organization-design.md) for administration routes and design
+resolution.
 
 All responses use `no-store`. Saving a draft keeps the published version available at its stable reader
 URL. Only a successful explicit publication replaces the snapshot. Explicit withdrawal removes the

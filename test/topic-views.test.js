@@ -1525,7 +1525,8 @@ test('entry SIGTERM confirms real store closure before offline backup', async (t
     destination: path.join(scratch, randomUUID()),
     offlineConfirmed: true
   });
-  assert.equal(manifest.files.length, 3);
+  assert.equal(manifest.files.length, 4);
+  assert.ok(manifest.files.some((entry) => entry.file === 'organization-designs.db'));
 });
 
 test('failed shutdown has a failing exit status and never confirms success', async () => {

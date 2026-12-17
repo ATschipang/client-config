@@ -9,6 +9,9 @@ const { createPolicy } = require('./policy.js');
 const { createTopicViewHandler } = require('../controllers/TopicViews.js');
 const { MediaStore, inspectPath } = require('./media.js');
 const { fail } = require('./contract.js');
+const { OrganizationDesignStore } = require('../organization-designs/store.js');
+const { createOrganizationDesignCore } = require('../organization-designs/core.js');
+const { createOrganizationDesignHandler } = require('../controllers/OrganizationDesigns.js');
 const activeDirectories = new Set();
 const directoryKey = (p) => (process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p));
 const isDirectoryActive = (p) => activeDirectories.has(directoryKey(p));
@@ -87,7 +90,7 @@ async function createComposition(env) {
     throw Error('Data directory already active');
   }
   activeDirectories.add(key);
-  let store;
+  let store, designStore;
   try {
     const jose = await import('jose');
     const filename = path.join(options.dataDir, 'views.db');
@@ -100,6 +103,16 @@ async function createComposition(env) {
     }
     store = new TopicViewStore(filename, { compactBeforeSuccess: true });
     const records = await store.list(); // A failed load prevents the listener from opening.
+    const designFilename = path.join(options.dataDir, 'organization-designs.db');
+    try {
+      await inspectPath(designFilename, false);
+    } catch (e) {
+      if (e.code !== 'ENOENT') {
+        throw e;
+      }
+    }
+    designStore = new OrganizationDesignStore(designFilename);
+    await designStore.ready();
     const mediaRoot = path.join(options.dataDir, 'media');
     await fs.mkdir(mediaRoot, { recursive: true, mode: 0o700 });
     const media = new MediaStore(mediaRoot, options);
@@ -119,16 +132,31 @@ async function createComposition(env) {
       tail = job.catch(() => {});
       return job;
     };
+    const organizationDesigns = createOrganizationDesignCore({
+      ...options,
+      store: designStore,
+      topicViews: core
+    });
     const authenticate = createJwtAuthenticator(options, jose);
+    const handleDesigns = createOrganizationDesignHandler({
+      ...options,
+      core: organizationDesigns,
+      run,
+      authenticate
+    });
     const handle = createTopicViewHandler({
       ...options,
       core,
       media,
+      organizationDesigns,
       run,
       authenticate
     });
     return {
       handler(req, res) {
+        if (req.url.startsWith('/api/organization-designs')) {
+          return handleDesigns(req, res);
+        }
         if (!req.url.startsWith('/api/topic-views')) {
           return Promise.resolve(false);
         }
@@ -138,13 +166,16 @@ async function createComposition(env) {
         closed = true;
         await tail;
         try {
-          await store.close();
+          await Promise.all([store.close(), designStore.close()]);
         } finally {
           activeDirectories.delete(key);
         }
       }
     };
   } catch (e) {
+    if (designStore) {
+      await designStore.close().catch(() => {});
+    }
     if (store) {
       await store.close().catch(() => {});
     }

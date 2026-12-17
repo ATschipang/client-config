@@ -8,6 +8,7 @@ const base = '/api/topic-views';
 module.exports.createTopicViewHandler = function createTopicViewHandler({
   core,
   media,
+  organizationDesigns,
   authenticate,
   allowedOrigins,
   run = (operation) => operation()
@@ -32,6 +33,7 @@ module.exports.createTopicViewHandler = function createTopicViewHandler({
       const reader = parts[0] === 'published';
       const [viewId, segment, mediaId] = reader ? parts.slice(1) : parts;
       isMedia = segment === 'media';
+      const design = segment === 'design';
       const publication = !reader && segment === 'publication';
       if (
         reader ?
@@ -39,18 +41,20 @@ module.exports.createTopicViewHandler = function createTopicViewHandler({
               parts.length === 1 ||
               (uuid(viewId) &&
                 (parts.length === 2 ||
+                  (parts.length === 3 && design) ||
                   (parts.length === 4 && isMedia && uuid(mediaId))))
             ) :
           (parts.length && !uuid(viewId)) ||
-            (parts.length > 1 && !isMedia && !publication) ||
+            (parts.length > 1 && !isMedia && !publication && !design) ||
             parts.length > 3 ||
+            (design && parts.length !== 2) ||
             (isMedia && parts.length === 3 && !uuid(mediaId)) ||
             (publication && parts.length !== 2)
       ) {
         fail('NOT_FOUND', 404);
       }
       const methods =
-        reader ?
+        reader || design ?
           ['GET', 'OPTIONS'] :
           publication ?
             ['POST', 'OPTIONS'] :
@@ -159,7 +163,12 @@ module.exports.createTopicViewHandler = function createTopicViewHandler({
         }
       }
       await run(async () => {
-        if (isMedia) {
+        if (design) {
+          if (!organizationDesigns) {
+            fail('NOT_FOUND', 404);
+          }
+          send(res, 200, await organizationDesigns.forView(principal, viewId, reader));
+        } else if (isMedia) {
           // Public reads never authorize access to the protected media collection or mutations.
           const item = reader ?
             await core.getPublished(principal, viewId) :

@@ -35,7 +35,7 @@ var options = {
 };
 
 var app = express();
-// Optional topic view routes run before the upload parser and global CORS.
+// Optional topic view and organization design routes run before the upload parser and global CORS.
 const topicViews =
   process.env.TOPIC_VIEWS_ENABLED === 'true' ?
     require('./topic-views/composition.js').createComposition(process.env) :

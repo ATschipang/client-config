@@ -3,11 +3,11 @@ info:
   title: KomMonitor Client Config Storage Server API
   description: KomMonitor Client config file storage server API, which can store and
     serve various config files for Kommonitor client(s).
-    Topic views, media and publications are available when
+    Topic views, media, publications and organization designs are available when
     the optional API is enabled. The optional API accepts no query parameters or
     conditional requests. Unsupported methods receive 405 with an Allow header
     and the error code METHOD_NOT_ALLOWED in the error format for the route.
-    For topic view routes this is {error:{code}}. Media routes use
+    For topic view and design routes this is {error:{code}}. Media routes use
     {code,message} with the message "Request rejected" for 405.
   termsOfService: http://swagger.io/terms/
   contact:
@@ -32,6 +32,8 @@ tags:
   description: Authoring and published topic view snapshots
 - name: topic view media
   description: Image uploads and reads
+- name: organization designs
+  description: Organization design management and resolution for topic views
 paths:
   /client-app-config:
     x-router-controller: WebClientAppConfig
@@ -662,6 +664,62 @@ paths:
           $ref: '#/components/responses/MediaBadRequest'
         403:
           $ref: '#/components/responses/MediaPreflightForbidden'
+  /api/topic-views/{id}/design:
+    servers:
+      - url: /
+    parameters:
+      - $ref: '#/components/parameters/ViewId'
+      - $ref: '#/components/parameters/Origin'
+    get:
+      tags:
+        - organization designs
+      summary: Read the design of the topic view's owner organization.
+      operationId: getTopicViewDesign
+      description: Access follows the topic view's permissions.
+      security:
+        - BearerAuth: []
+      responses:
+        200:
+          $ref: '#/components/responses/DesignState'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        415:
+          $ref: '#/components/responses/UnsupportedMediaType'
+        503:
+          $ref: '#/components/responses/Unavailable'
+    options:
+      tags:
+        - organization designs
+      summary: Check CORS preflight.
+      operationId: preflightGetTopicViewDesign
+      security: []
+      parameters:
+        - name: Origin
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Access-Control-Request-Method
+          in: header
+          required: true
+          schema:
+            type: string
+            enum:
+              - GET
+        - $ref: '#/components/parameters/PreflightHeaders'
+      responses:
+        204:
+          $ref: '#/components/responses/Preflight'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        403:
+          $ref: '#/components/responses/PreflightForbidden'
   /api/topic-views/published:
     servers:
       - url: /
@@ -837,6 +895,232 @@ paths:
           $ref: '#/components/responses/MediaBadRequest'
         403:
           $ref: '#/components/responses/MediaPreflightForbidden'
+  /api/topic-views/published/{id}/design:
+    servers:
+      - url: /
+    parameters:
+      - $ref: '#/components/parameters/ViewId'
+      - $ref: '#/components/parameters/Origin'
+    get:
+      tags:
+        - organization designs
+      summary: Read the owner organization's current design for a released snapshot.
+      operationId: getPublishedTopicViewDesign
+      description: Access follows the snapshot's permissions. Anonymous access
+        is available for public snapshots. If supplied, the Bearer token must be
+        valid; restricted snapshots require view access.
+      security:
+        - BearerAuth: []
+        - {}
+      responses:
+        200:
+          $ref: '#/components/responses/DesignState'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        415:
+          $ref: '#/components/responses/UnsupportedMediaType'
+        503:
+          $ref: '#/components/responses/Unavailable'
+    options:
+      tags:
+        - organization designs
+      summary: Check CORS preflight.
+      operationId: preflightGetPublishedTopicViewDesign
+      security: []
+      parameters:
+        - name: Origin
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Access-Control-Request-Method
+          in: header
+          required: true
+          schema:
+            type: string
+            enum:
+              - GET
+        - $ref: '#/components/parameters/PreflightHeaders'
+      responses:
+        204:
+          $ref: '#/components/responses/Preflight'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        403:
+          $ref: '#/components/responses/PreflightForbidden'
+  /api/organization-designs:
+    servers:
+      - url: /
+    parameters:
+      - $ref: '#/components/parameters/Origin'
+    get:
+      tags:
+        - organization designs
+      summary: List organizations for which the caller has a user administration role.
+      operationId: listDesignOrganizations
+      description: The response also reports the caller's global administration
+        flag.
+      security:
+        - BearerAuth: []
+      responses:
+        200:
+          $ref: '#/components/responses/DesignOrganizations'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        415:
+          $ref: '#/components/responses/UnsupportedMediaType'
+        503:
+          $ref: '#/components/responses/Unavailable'
+    options:
+      tags:
+        - organization designs
+      summary: Check CORS preflight.
+      operationId: preflightListDesignOrganizations
+      security: []
+      parameters:
+        - name: Origin
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Access-Control-Request-Method
+          in: header
+          required: true
+          schema:
+            type: string
+            enum:
+              - GET
+        - $ref: '#/components/parameters/PreflightHeaders'
+      responses:
+        204:
+          $ref: '#/components/responses/Preflight'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        403:
+          $ref: '#/components/responses/PreflightForbidden'
+  /api/organization-designs/{organization}:
+    servers:
+      - url: /
+    parameters:
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Origin'
+    get:
+      tags:
+        - organization designs
+      summary: Read an organization's current design and revision.
+      operationId: getOrganizationDesign
+      description: Requires membership, a resource or user administration role
+        for this organization, or global administration.
+      security:
+        - BearerAuth: []
+      responses:
+        200:
+          $ref: '#/components/responses/DesignState'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        415:
+          $ref: '#/components/responses/UnsupportedMediaType'
+        503:
+          $ref: '#/components/responses/Unavailable'
+    put:
+      tags:
+        - organization designs
+      summary: Replace an organization's design.
+      operationId: replaceOrganizationDesign
+      description: Requires a user administration role for this organization or
+        global administration.
+      security:
+        - BearerAuth: []
+      requestBody:
+        $ref: '#/components/requestBodies/ReplaceDesign'
+      responses:
+        200:
+          $ref: '#/components/responses/DesignState'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/RevisionConflict'
+        413:
+          $ref: '#/components/responses/TooLarge'
+        415:
+          $ref: '#/components/responses/UnsupportedMediaType'
+        503:
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      tags:
+        - organization designs
+      summary: Reset an organization's design.
+      operationId: resetOrganizationDesign
+      description: Requires a user administration role for this organization or
+        global administration. Returns the new revision and a null design.
+      security:
+        - BearerAuth: []
+      requestBody:
+        $ref: '#/components/requestBodies/DesignRevision'
+      responses:
+        200:
+          $ref: '#/components/responses/DesignState'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/RevisionConflict'
+        413:
+          $ref: '#/components/responses/TooLarge'
+        415:
+          $ref: '#/components/responses/UnsupportedMediaType'
+        503:
+          $ref: '#/components/responses/Unavailable'
+    options:
+      tags:
+        - organization designs
+      summary: Check CORS preflight.
+      operationId: preflightGetOrganizationDesign
+      security: []
+      parameters:
+        - name: Origin
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Access-Control-Request-Method
+          in: header
+          required: true
+          schema:
+            type: string
+            enum:
+              - GET
+              - PUT
+              - DELETE
+        - $ref: '#/components/parameters/PreflightHeaders'
+      responses:
+        204:
+          $ref: '#/components/responses/Preflight'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        403:
+          $ref: '#/components/responses/PreflightForbidden'
 components:
   securitySchemes:
     BearerAuth:
@@ -856,6 +1140,13 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/UuidV4'
+    Organization:
+      name: organization
+      in: path
+      required: true
+      description: Exact organization name as a single segment encoded with encodeURIComponent.
+      schema:
+        $ref: '#/components/schemas/OrganizationName'
     Origin:
       name: Origin
       in: header
@@ -1007,6 +1298,33 @@ components:
           schema:
             type: string
             format: binary
+    ReplaceDesign:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - expectedRevision
+              - design
+            additionalProperties: false
+            properties:
+              expectedRevision:
+                $ref: '#/components/schemas/NullableRevision'
+              design:
+                $ref: '#/components/schemas/OrganizationDesign'
+    DesignRevision:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - expectedRevision
+            additionalProperties: false
+            properties:
+              expectedRevision:
+                $ref: '#/components/schemas/NullableRevision'
   responses:
     TopicViewList:
       description: Topic views visible to the caller.
@@ -1106,6 +1424,43 @@ components:
             format: binary
     NoContent:
       description: Image deleted.
+    DesignOrganizations:
+      description: Organization design management scope.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - organizations
+              - globalAdmin
+            additionalProperties: false
+            properties:
+              organizations:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrganizationName'
+              globalAdmin:
+                type: boolean
+    DesignState:
+      description: Current design and revision. The design is null when unset or reset.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - revision
+              - design
+            additionalProperties: false
+            properties:
+              revision:
+                $ref: '#/components/schemas/NullableRevision'
+              design:
+                oneOf:
+                  - $ref: '#/components/schemas/OrganizationDesign'
+                  - type: object
+                    nullable: true
+                    enum:
+                      - null
     Preflight:
       description: CORS preflight accepted.
       headers:
@@ -1263,6 +1618,14 @@ components:
       type: string
       format: uuid
       pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
+    NullableRevision:
+      description: Current revision, or null before the first design write or reset.
+      oneOf:
+        - $ref: '#/components/schemas/UuidV4'
+        - type: string
+          nullable: true
+          enum:
+            - null
     OrganizationName:
       type: string
       minLength: 1
@@ -1661,6 +2024,82 @@ components:
         createdAt:
           type: string
           format: date-time
+    OrganizationDesign:
+      type: object
+      required:
+        - name
+        - subtitle
+        - font
+        - tokens
+        - logo
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '^(?![\s\S]*[<>\x00-\x1f])[\s\S]*\S'
+          description: Must contain non-whitespace text. The server trims it before storing.
+        subtitle:
+          type: string
+          maxLength: 160
+          pattern: '^[^<>\x00-\x1f]*$'
+          description: The server trims it before storing.
+        font:
+          type: string
+          enum:
+            - system
+            - humanist
+            - serif
+        tokens:
+          type: object
+          required:
+            - primary
+            - primaryText
+            - surface
+            - background
+            - text
+            - mutedText
+            - border
+            - strongBorder
+            - accent
+            - softSurface
+            - insightSurface
+          description: Six-digit hex colors. The server checks contrast for the supported
+            foreground and background combinations.
+          additionalProperties: false
+          properties:
+            primary:
+              $ref: '#/components/schemas/HexColor'
+            primaryText:
+              $ref: '#/components/schemas/HexColor'
+            surface:
+              $ref: '#/components/schemas/HexColor'
+            background:
+              $ref: '#/components/schemas/HexColor'
+            text:
+              $ref: '#/components/schemas/HexColor'
+            mutedText:
+              $ref: '#/components/schemas/HexColor'
+            border:
+              $ref: '#/components/schemas/HexColor'
+            strongBorder:
+              $ref: '#/components/schemas/HexColor'
+            accent:
+              $ref: '#/components/schemas/HexColor'
+            softSurface:
+              $ref: '#/components/schemas/HexColor'
+            insightSurface:
+              $ref: '#/components/schemas/HexColor'
+        logo:
+          type: string
+          maxLength: 349550
+          description: Empty string or a canonical base64 PNG data URI. The image is limited to
+            262144 decoded bytes and 1024 by 1024 pixels. Supported PNGs use 8-bit RGB or RGBA
+            without interlacing.
+    HexColor:
+      type: string
+      pattern: '^#[0-9a-fA-F]{6}$'
     ApiError:
       type: object
       required:

@@ -12,8 +12,8 @@ if [ "$(id -u)" = "0" ]; then
         || echo "WARN: could not change ownership of $dir, writes may fail" >&2
     fi
   done
-  # Topic views use the explicitly configured data directory. Hand it over in
-  # the same way when it is owned by root.
+  # Topic views and organization designs share the explicitly configured data
+  # directory. Hand it over in the same way when it is owned by root.
   if [ "${TOPIC_VIEWS_ENABLED:-false}" = "true" ]; then
     case "${TOPIC_VIEWS_DATA_DIR:-}" in
       /*) ;;
